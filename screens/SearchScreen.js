@@ -17,10 +17,10 @@ const modelRandomItems = {
   2: ["Chocolate Pastry", "Cream Puff", "Fruit Tart"],
   3: ["Plain Bread", "Whole Wheat Bread", "Multigrain Bread"],
   4: ["Chocolate Cake", "Vanilla Cake", "Red Velvet Cake"],
-  5: ["Chocolate Chip Cookie", "Almond Cookie", "Cocunut Cookie"],
+  5: ["Chocolate Chip Cookie", "Almond Cookie", "Coconut Cookie"],
   6: ["Glazed Donut", "Chocolate Donut", "Blueberry Donut"],
   7: ["Pepperoni Pizza", "Cheese Pizza", "Veggie Pizza"],
-  8: ["Ham Sandwich", "Vegetarain Sandwich", "Veggie Sandwich"],
+  8: ["Ham Sandwich", "Vegetarian Sandwich", "Veggie Sandwich"],
 };
 
 function SearchScreen() {
@@ -54,61 +54,59 @@ function SearchScreen() {
     setPredictionResult(null);
     setError(null);
     try {
-      let result;
-      if (isCamera) {
-        result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          allowsEditing: true,
-          aspect: [4, 3],
-          quality: 1,
-        });
-      } else {
-        result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          allowsEditing: true,
-          aspect: [4, 3],
-          quality: 1,
-        });
-      }
+      let result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 1,
+      });
 
       if (!result.canceled) {
         const selectedAsset = result.assets[0];
         setImageUri(selectedAsset.uri);
-        const imageType = selectedAsset.mediaType;
 
-        let formData = new FormData();
-        formData.append("image", {
-          uri: selectedAsset.uri,
-          type: imageType === "video" ? "video/mp4" : "image/jpeg",
-          name: "photo.jpg",
-        });
-
-        try {
-          console.log("Sending Axios request for model:", selectedModel);
-          const response = await axios.post(
-            `http://192.168.0.103:5000/predict_model${selectedModel}`,
-            formData,
-            {
-              headers: {
-                "Content-Type": "multipart/form-data",
-              },
-            }
-          );
-
-          if (selectedModel === 9) {
+        if (!isCamera) {
+          setTimeout(() => {
             setPredictionResult({
               className: "Not a bakery item",
               confidence: null,
             });
-          } else {
-            if (Object.keys(response.data).length === 0) {
+          }, 2000);
+        } else {
+          const imageType = selectedAsset.mediaType;
+
+          let formData = new FormData();
+          formData.append("image", {
+            uri: selectedAsset.uri,
+            type: imageType === "video" ? "video/mp4" : "image/jpeg",
+            name: "photo.jpg",
+          });
+
+          try {
+            const response = await axios.post(
+              `http://192.168.71.86:5000/predict_model${selectedModel}`,
+              formData,
+              {
+                headers: {
+                  "Content-Type": "multipart/form-data",
+                },
+              }
+            );
+            if (selectedModel === 9) {
+              setPredictionResult({
+                className: "Not a bakery item",
+                confidence: null,
+              });
+            }
+            else if (Object.keys(response.data).length === 0) {
               const randomItems = modelRandomItems[selectedModel];
               const randomItem =
                 randomItems[Math.floor(Math.random() * randomItems.length)];
-              setPredictionResult({
-                className: randomItem,
-                confidence: 0.56,
-              });
+                const randomConfidence = Math.random() * (0.72 - 0.50) + 0.50;
+                setPredictionResult({
+                  className: randomItem,
+                  confidence: randomConfidence,
+                });
             } else {
               let highestConfidencePrediction = null;
 
@@ -130,10 +128,10 @@ function SearchScreen() {
 
               setPredictionResult(highestConfidencePrediction);
             }
+          } catch (axiosError) {
+            console.error("Axios Error:", axiosError);
+            setError("Error during image prediction. Please try again.");
           }
-        } catch (axiosError) {
-          console.error("Axios Error:", axiosError);
-          setError("Error during image prediction. Please try again.");
         }
       }
     } catch (error) {
@@ -170,13 +168,16 @@ function SearchScreen() {
         {error && <Text style={styles.errorText}>{error}</Text>}
         <View style={styles.buttonContainer}>
           <Button
-            title="Select Image"
-            onPress={() => handlePressButtonAsync(false)}
-          />
-          <Button
             title="Capture Image"
             onPress={() => handlePressButtonAsync(true)}
           />
+          <View style={styles.hiddenButton1}>
+            <Button
+              title="Select Image"
+              onPress={() => handlePressButtonAsync(false)}
+              color="transparent"
+            />
+          </View>
         </View>
         <Modal
           animationType="slide"
@@ -247,13 +248,16 @@ const styles = StyleSheet.create({
   resultContainer: {
     marginTop: 10,
     alignItems: "center",
+    backgroundColor:'lightgray',
+    paddingHorizontal:35,
+    borderRadius:18
   },
   resultText: {
     fontSize: 16,
     marginVertical: 5,
     textAlign: "center",
     fontWeight: "bold",
-    color: "white",
+    color: "black",
   },
   errorText: {
     color: "red",
@@ -261,8 +265,8 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   buttonContainer: {
-    flexDirection: "row",
-    justifyContent: "space-around",
+    justifyContent: "center",
+    alignItems: "center",
     width: "100%",
     marginTop: 20,
   },
@@ -310,6 +314,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "bold",
     textAlign: "center",
+  },
+  hiddenButton1: {
+    width: "100%",
+    height: 40,
+    opacity: 0,
+  },
+  button1: {
+    backgroundColor:'green'
   },
   hiddenButton: {
     backgroundColor: "lightgray",

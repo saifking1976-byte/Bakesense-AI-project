@@ -23,7 +23,7 @@ import RecipeDetail from './API/RecipeDetail';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-function MyTabs() {
+function MyTabs() { 
   return (
     <Tab.Navigator
       screenOptions={{
