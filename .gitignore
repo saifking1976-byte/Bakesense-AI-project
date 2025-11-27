@@ -33,3 +33,5 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+# YOLO weight files
+YOLO-Weights/
